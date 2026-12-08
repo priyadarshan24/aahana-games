@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Aahana's Times Table Adventure</title>
+<style>
+:root{
+  --pink:#ff6fae; --purple:#8b5cf6; --blue:#38bdf8; --green:#22c55e; --yellow:#fde047;
+  --orange:#fb923c; --red:#f43f5e; --ink:#3b2a5a; --card:#fffdf7;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Chalkboard SE","Comic Sans MS","Comic Neue",ui-rounded,system-ui,sans-serif;
+  color:var(--ink); background:linear-gradient(#bfe9ff,#fde2f3) fixed;
+  user-select:none;-webkit-user-select:none;
+}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+#app{max-width:860px;margin:0 auto;padding:12px 12px 48px}
+
+/* ---------- header ---------- */
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  background:#fff;border-radius:22px;padding:10px 16px;box-shadow:0 4px 0 #e9d5ff;margin-bottom:12px}
+.title{font-size:clamp(18px,3.4vw,26px);font-weight:bold;color:var(--purple)}
+.stats{display:flex;gap:8px;align-items:center}
+.chip{background:#fef9c3;border-radius:999px;padding:6px 12px;font-size:18px;font-weight:bold;white-space:nowrap}
+.chip.coins{background:#fde68a}
+.petbadge{font-size:30px;animation:bob 1.6s ease-in-out infinite;display:inline-block}
+.gear{background:#ede9fe;border-radius:50%;width:42px;height:42px;font-size:20px;position:relative}
+.gear .ring{position:absolute;inset:0;border-radius:50%;border:4px solid var(--purple);clip-path:inset(0 100% 0 0);transition:none}
+.gear.holding .ring{clip-path:inset(0 0 0 0);transition:clip-path 1.2s linear}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bigbtn{flex:1;min-width:200px;padding:14px 16px;border-radius:20px;font-size:20px;font-weight:bold;color:#fff;
+  box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .08s}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.bigbtn small{display:block;font-size:13px;font-weight:normal;opacity:.95}
+.bigbtn[disabled]{filter:grayscale(.8);opacity:.6;cursor:not-allowed}
+.b-purple{background:var(--purple)} .b-pink{background:var(--pink)} .b-green{background:var(--green)}
+.b-blue{background:#0ea5e9} .b-orange{background:var(--orange)} .b-grey{background:#94a3b8}
+
+/* ---------- map ---------- */
+.world{position:relative;border-radius:28px;margin-bottom:14px;overflow:hidden;box-shadow:0 5px 0 rgba(0,0,0,.08)}
+.world h2{margin:0;padding:14px 18px 0;font-size:24px;position:relative;z-index:2}
+.world.space h2,.world.space .deco{color:#fff}
+.world svg{position:absolute;left:0;top:0;width:100%;z-index:0}
+.deco{position:absolute;font-size:34px;opacity:.45;z-index:0;pointer-events:none}
+.island{position:absolute;transform:translateX(-50%);z-index:2;width:96px;height:96px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff,#fde68a 60%,#f59e0b);
+  box-shadow:0 6px 0 #b45309,0 8px 16px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:bold;transition:transform .1s}
+.island:active{transform:translateX(-50%) scale(.94)}
+.island .num{font-size:34px;line-height:1}
+.island .stars{font-size:15px;letter-spacing:-1px;margin-top:2px}
+.island.locked{background:radial-gradient(circle at 35% 30%,#fff,#cbd5e1 60%,#94a3b8);box-shadow:0 6px 0 #64748b;color:#64748b;cursor:not-allowed}
+.island.current{animation:pulse 1.4s ease-in-out infinite}
+.island.done{background:radial-gradient(circle at 35% 30%,#fff,#86efac 60%,#16a34a);box-shadow:0 6px 0 #166534,0 8px 16px rgba(0,0,0,.18)}
+.mappet{position:absolute;z-index:3;font-size:40px;animation:bob 1.4s ease-in-out infinite;pointer-events:none}
+.hint{text-align:center;opacity:.7;font-size:14px;margin-top:6px}
+
+/* ---------- cards / screens ---------- */
+.card{background:var(--card);border-radius:26px;padding:18px;box-shadow:0 6px 0 rgba(0,0,0,.08);margin-bottom:14px}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.xbtn{background:#fff;border-radius:50%;width:46px;height:46px;font-size:22px;box-shadow:0 3px 0 #e2e8f0;flex:none}
+.progress{flex:1;height:20px;background:#fff;border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.08)}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--pink),var(--purple));border-radius:999px;transition:width .3s}
+.streak{font-size:20px;font-weight:bold;min-width:60px;text-align:right}
+
+.trick{background:#fef3c7;border:3px dashed #f59e0b;border-radius:20px;padding:12px 16px;font-size:19px;margin:10px 0}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.row{background:#fff;border-radius:16px;padding:12px;font-size:24px;font-weight:bold;box-shadow:0 4px 0 #e9d5ff;text-align:left;display:flex;flex-direction:column}
+.row .ans{color:var(--purple)}
+.row .split{font-size:13px;font-weight:normal;color:#7c3aed;opacity:.85;margin-top:2px}
+.row.shown{background:#f5f3ff}
+.pop{animation:pop .35s ease-out}
+.pads{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pad{width:62px;height:62px;border-radius:50%;background:#bbf7d0;border:3px solid #22c55e;display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:bold;position:relative}
+.pad.lit{background:#22c55e;color:#fff}
+.pad .hopper{position:absolute;top:-30px;font-size:30px;animation:hop .4s ease-out}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btnrow .bigbtn{min-width:150px}
+label.toggle{display:inline-flex;gap:8px;align-items:center;font-size:17px;background:#fff;border-radius:999px;padding:8px 14px;box-shadow:0 3px 0 #e9d5ff}
+label.toggle input{width:22px;height:22px}
+
+/* ---------- quiz ---------- */
+.qcard{text-align:center;background:#fff;border-radius:28px;padding:22px 12px;box-shadow:0 6px 0 #e9d5ff;position:relative}
+.question{font-size:clamp(46px,12vw,80px);font-weight:bold;letter-spacing:2px}
+.question .q{color:var(--pink)}
+.speak{position:absolute;right:12px;top:12px;background:#ede9fe;border-radius:50%;width:44px;height:44px;font-size:20px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.choice{font-size:clamp(32px,8vw,48px);font-weight:bold;padding:18px 0;border-radius:24px;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.2);transition:transform .08s}
+.choice:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.choice:nth-child(1){background:#f472b6}.choice:nth-child(2){background:#60a5fa}
+.choice:nth-child(3){background:#34d399}.choice:nth-child(4){background:#fbbf24}
+.choice.right{background:#16a34a!important;outline:6px solid #bbf7d0;animation:pop .35s}
+.choice.wrong{background:#94a3b8!important;animation:shake .4s}
+.choice.dim{opacity:.45}
+.typed{font-size:56px;font-weight:bold;background:#fff;border-radius:20px;min-height:84px;margin:14px auto 10px;max-width:320px;
+  border:4px solid #c4b5fd;display:flex;align-items:center;justify-content:center}
+.typed.right{border-color:#16a34a;background:#dcfce7}.typed.wrong{border-color:var(--red);background:#ffe4e6;animation:shake .4s}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto}
+.numpad button{font-size:30px;font-weight:bold;padding:14px 0;border-radius:18px;background:#fff;box-shadow:0 5px 0 #c4b5fd}
+.numpad button:active{transform:translateY(3px);box-shadow:0 2px 0 #c4b5fd}
+.numpad .ok{background:var(--green);color:#fff;box-shadow:0 5px 0 #15803d}
+.numpad .del{background:#fde68a;box-shadow:0 5px 0 #d97706}
+.feedback{min-height:40px;text-align:center;font-size:24px;font-weight:bold;margin-top:12px}
+.hintbox{background:#ecfeff;border:3px solid #67e8f9;border-radius:18px;padding:12px;font-size:19px;margin-top:10px;text-align:center}
+.bubbles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
+.bubbles span{background:#a5f3fc;border-radius:999px;padding:4px 10px;font-weight:bold}
+.bubbles span:last-child{background:var(--pink);color:#fff}
+
+.boss{display:flex;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:10px 16px;margin-bottom:12px;box-shadow:0 5px 0 #fecdd3}
+.boss .face{font-size:64px;line-height:1}
+.boss.hit .face{animation:shake .4s}
+.boss .info{flex:1}
+.hp{height:18px;background:#fee2e2;border-radius:999px;overflow:hidden}
+.hp>div{height:100%;background:linear-gradient(90deg,#f43f5e,#fb7185);transition:width .3s}
+.timer{height:12px;background:#e0f2fe;border-radius:999px;overflow:hidden;margin-top:8px}
+.timer>div{height:100%;background:#0ea5e9;transition:width .25s linear}
+.timer.low>div{background:var(--orange)}
+
+/* ---------- results ---------- */
+.result{text-align:center}
+.result .big{font-size:84px;margin:6px 0}
+.result h1{margin:6px 0;font-size:34px;color:var(--purple)}
+.result p{font-size:20px;margin:8px 0}
+.starrow{font-size:64px}
+.starrow span{display:inline-block;animation:starIn .5s both}
+.starrow span:nth-child(2){animation-delay:.35s}.starrow span:nth-child(3){animation-delay:.7s}
+
+/* ---------- shop ---------- */
+.pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.pet{background:#fff;border-radius:20px;padding:12px;text-align:center;box-shadow:0 4px 0 #e9d5ff}
+.pet .e{font-size:54px}
+.pet .n{font-weight:bold;font-size:18px}
+.pet button{margin-top:6px;border-radius:999px;padding:8px 12px;font-size:16px;font-weight:bold;width:100%}
+.pet.active{outline:4px solid var(--purple)}
+
+/* ---------- parent ---------- */
+.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.tchip{border-radius:14px;padding:8px;text-align:center;font-weight:bold;background:#f1f5f9}
+.tchip small{display:block;font-weight:normal;font-size:12px}
+.tricky li{font-size:18px;margin:4px 0}
+
+/* ---------- modal / toast ---------- */
+.overlay{position:fixed;inset:0;background:rgba(59,42,90,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;animation:fade .2s}
+.modal{background:var(--card);border-radius:28px;padding:22px;max-width:420px;width:100%;text-align:center;animation:pop .3s;position:relative}
+.modal h2{margin:4px 0;font-size:30px;color:var(--purple)}
+.modal .bigbtn{display:block;width:100%;margin-top:10px}
+.modal .xbtn{position:absolute;right:12px;top:12px}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#fff;border-radius:999px;padding:10px 22px;font-size:22px;font-weight:bold;
+  box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:60;animation:toast 1.6s forwards;pointer-events:none;white-space:nowrap}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:70}
+
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.08)}}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes hop{0%{transform:translateY(10px) scale(.8)}50%{transform:translateY(-14px)}100%{transform:translateY(0)}}
+@keyframes starIn{0%{transform:scale(0) rotate(-90deg);opacity:0}80%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-20px)}15%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="confetti"></canvas>
+<script>
+"use strict";
+/* =========================================================
+   Aahana's Times Table Adventure — tables 1 to 20
+   Single-file app. Progress is saved in this browser (localStorage).
+   ========================================================= */
+
+const SAVE_KEY = 'aahanaTables_v1';
+const PLAYER = 'Aahana';
+
+const WORLDS = [
+  {key:'jungle', name:'Jungle World', emoji:'🌴', from:1, to:5,  bg:'linear-gradient(#bbf7d0,#6ee7b7)', path:'#15803d', boss:'🦍', bossName:'Gogo the Gorilla',  deco:['🌴','🌺','🐒','🍌','🦜']},
+  {key:'mount',  name:'Snowy Mountains', emoji:'🏔️', from:6, to:10, bg:'linear-gradient(#e0e7ff,#c7d2fe)', path:'#4338ca', boss:'🐻‍❄️', bossName:'Frosty the Bear', deco:['🏔️','❄️','🌲','⛄','🦌']},
+  {key:'ocean',  name:'Ocean Islands', emoji:'🌊', from:11, to:15, bg:'linear-gradient(#bae6fd,#38bdf8)', path:'#075985', boss:'🐙', bossName:'Inky the Octopus',  deco:['🐠','🐚','🦀','🐳','🏝️']},
+  {key:'space',  name:'Outer Space', emoji:'🚀', from:16, to:20, bg:'linear-gradient(#6d28d9,#1e1b4b)', path:'#fde047', boss:'👾', bossName:'Zork the Space Blob', deco:['🪐','⭐','🌙','☄️','🛸']},
+];
+const worldOf = n => WORLDS.find(w => n >= w.from && n <= w.to);
+
+const PETS = [
+  {e:'🐣',name:'Chirpy',price:0},  {e:'🐶',name:'Buddy',price:30},   {e:'🐱',name:'Whiskers',price:30},
+  {e:'🐰',name:'Hoppy',price:50},  {e:'🐢',name:'Shelly',price:60},  {e:'🐼',name:'Bamboo',price:80},
+  {e:'🦊',name:'Foxy',price:100},  {e:'🐧',name:'Waddles',price:120},{e:'🦋',name:'Flutter',price:150},
+  {e:'🦄',name:'Sparkle',price:200},{e:'🐬',name:'Splash',price:250},{e:'🦁',name:'Leo',price:300},
+  {e:'🐉',name:'Blaze',price:400}, {e:'🦖',name:'Rexy',price:500},
+];
+
+const TRICKS = {
+  1:'Anything times 1 stays exactly the same! 7 × 1 = 7 😄',
+  2:'Just DOUBLE it! 8 × 2 = 8 + 8 = 16.',
+  3:'Count in 3s: 3, 6, 9, 12, 15… Tip: the digits of each answer add up to 3, 6 or 9!',
+  4:'Double it, then double again! 4 × 6 → 6 doubled is 12 → doubled again is 24.',
+  5:'Answers always end in 0 or 5. Easy trick: it is HALF of ×10. 5 × 8 → 80 ÷ 2 = 40.',
+  6:'6 times an even number ends in that same number! 6 × 4 = 24, 6 × 8 = 48.',
+  7:'Remember "5, 6, 7, 8": 56 = 7 × 8! And 7 × 7 = 49.',
+  8:'Double, double, DOUBLE! 8 × 3 → 6 → 12 → 24.',
+  9:'Finger trick! Hold up 10 fingers, fold down finger number 4 → 3 fingers on the left and 6 on the right = 36. Digits always add to 9!',
+  10:'Just stick a 0 on the end! 10 × 7 = 70.',
+  11:'Up to 9, just repeat the digit: 11 × 4 = 44, 11 × 7 = 77!',
+  12:'Do ×10, then add ×2. 12 × 7 = 70 + 14 = 84.',
+  13:'Do ×10, then add ×3. 13 × 6 = 60 + 18 = 78.',
+  14:'Do ×10, then add ×4. Or double the 7 table: 7 × 6 = 42, so 14 × 6 = 84.',
+  15:'Do ×10, then add half of it! 15 × 4 = 40 + 20 = 60.',
+  16:'Do ×10, then add ×6. Or double the 8 table: 8 × 3 = 24, so 16 × 3 = 48.',
+  17:'Do ×10, then add ×7. 17 × 3 = 30 + 21 = 51.',
+  18:'Do ×20, then take away ×2. 18 × 4 = 80 − 8 = 72.',
+  19:'Do ×20, then take away one lot! 19 × 6 = 120 − 6 = 114.',
+  20:'Do ×2, then stick a 0 on the end! 20 × 7 → 14 → 140.',
+};
+
+const CHEERS = ['Awesome! 🌟','Super star! ⭐','You got it! 🎉','Brilliant! 💖','Amazing! 🚀','Yay! 🥳','Wow, so smart! 🧠','Perfect! 🌈','High five! ✋'];
+const OOPS  = ['Almost! Let\'s look together 💪','Good try! Here\'s a hint 🌱','Oops! You\'ll get it next time 💜','Nearly there! 🐢'];
+const WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+
+/* ---------------- state ---------------- */
+const defaultState = () => ({coins:0, stars:{}, practiced:{}, facts:{}, pets:['🐣'], pet:'🐣',
+  sound:true, voice:true, superMode:false, huntDay:'', bestStreak:0, totalCorrect:0});
+let S = load();
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) return Object.assign(defaultState(), s); } catch(e){}
+  return defaultState();
+}
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e){} }
+
+const starsOf = n => S.stars[n] || 0;
+const isUnlocked = n => n <= 2 || n === 10 || starsOf(n-1) >= 1 || starsOf(n) > 0;
+const totalStars = () => Object.values(S.stars).reduce((a,b) => a+b, 0);
+const islandsWon = () => Object.values(S.stars).filter(v => v > 0).length;
+const maxB = () => S.superMode ? 20 : 10;
+const currentIsland = () => { for (let n=1;n<=20;n++) if (isUnlocked(n) && !starsOf(n)) return n; return 20; };
+
+/* ---------------- smart repetition ---------------- */
+const fkey = (a,b) => a + 'x' + b;
+function recordFact(a,b,ok){
+  const f = Object.assign({c:0,w:0,box:0}, S.facts[fkey(a,b)]);
+  if (ok){ f.c++; f.box = Math.min(3, Math.max(f.box,1) + 1); }
+  else   { f.w++; f.box = 1; }
+  S.facts[fkey(a,b)] = f;
+}
+// box 0 = never seen, 1 = got wrong recently, 2 = getting there, 3 = mastered
+function weight(a,b){ const f = S.facts[fkey(a,b)]; return f ? [3,6,2,1][f.box] : 3; }
+
+function pickQuestions(pairs, count){
+  const out = []; let pool = pairs.slice(); let last = null;
+  while (out.length < count){
+    if (!pool.length) pool = pairs.slice();
+    let cand = pool.filter(p => !last || fkey(p[0],p[1]) !== fkey(last[0],last[1]));
+    if (!cand.length) cand = pool;
+    const tot = cand.reduce((s,p) => s + weight(p[0],p[1]), 0);
+    let r = Math.random() * tot, chosen = cand[cand.length-1];
+    for (const p of cand){ r -= weight(p[0],p[1]); if (r <= 0){ chosen = p; break; } }
+    out.push(chosen); last = chosen; pool.splice(pool.indexOf(chosen), 1);
+  }
+  return out.map(([a,b]) => ({a, b, swap:false, retry:false}));
+}
+
+function shuffle(arr){ for (let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+
+function makeChoices(a,b){
+  const ans = a*b; const set = new Set();
+  const near = shuffle([a*(b+1), a*(b-1), (a+1)*b, (a-1)*b]);
+  const other = shuffle([ans+1, ans-1, ans+10, ans-10, ans+2, ans-2]);
+  if (ans >= 10) other.unshift(+String(ans).split('').reverse().join(''));
+  for (const c of near.concat(other)){
+    if (c > 0 && c !== ans) set.add(c);
+    if (set.size === 3) break;
+  }
+  let k = 3; while (set.size < 3){ if (!set.has(ans+k)) set.add(ans+k); k++; }
+  return shuffle([ans, ...set]);
+}
+
+/* ---------------- sound, voice, fx ---------------- */
+let AC = null;
+function tone(f,d,dl,t,v){
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = t; o.frequency.value = f;
+  const t0 = AC.currentTime + dl;
+  g.gain.setValueAtTime(0.0001,t0); g.gain.linearRampToValueAtTime(v,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+  o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0+d+0.05);
+}
+function sfx(kind, extra){
+  if (!S.sound) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch(e){ return; }
+  const P = {
+    click:[[660,.06]], correct:[[660,.1],[880,.18,.09]], wrong:[[330,.18,0,'triangle'],[247,.25,.14,'triangle']],
+    coin:[[988,.08],[1319,.18,.07]], win:[[523,.14],[659,.14,.13],[784,.14,.26],[1047,.4,.39]],
+    hit:[[180,.1,0,'square',.07]], hop:[[400+(extra||0)*45,.09]], buy:[[784,.1],[988,.1,.1],[1175,.1,.2],[1568,.3,.3]],
+  };
+  (P[kind]||[]).forEach(([f,d,dl=0,t='sine',v=.15]) => tone(f,d,dl,t,v));
+}
+function speak(text){
+  if (!S.voice || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = .9; u.pitch = 1.15; speechSynthesis.speak(u); } catch(e){}
+}
+const say = n => n <= 20 ? WORDS[n] : String(n);
+
+function toast(msg){
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 1700);
+}
+
+function confetti(ms = 2600){
+  const cv = document.getElementById('confetti'), ctx = cv.getContext('2d');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ['#f472b6','#60a5fa','#34d399','#fbbf24','#a78bfa','#fb7185'];
+  const parts = Array.from({length:160}, () => ({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*.5,
+    vx:(Math.random()-.5)*4, vy:2+Math.random()*4, r:4+Math.random()*6, a:Math.random()*6, va:(Math.random()-.5)*.3,
+    c:colors[Math.floor(Math.random()*colors.length)]}));
+  const end = performance.now() + ms;
+  (function frame(now){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=.05; p.a+=p.va;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a); ctx.fillStyle=p.c; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6); ctx.restore(); });
+    if (now < end) requestAnimationFrame(frame); else ctx.clearRect(0,0,cv.width,cv.height);
+  })(performance.now());
+}
+
+function addCoins(n){ S.coins += n; const el = document.getElementById('coinChip'); if (el){ el.textContent = '🪙 ' + S.coins; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
+
+/* ---------------- shared UI ---------------- */
+const app = document.getElementById('app');
+let screen = 'map';
+
+function headerHTML(){
+  return `<header>
+    <div class="title">🌈 ${PLAYER}'s Times Table Adventure</div>
+    <div class="stats">
+      <span class="chip">⭐ ${totalStars()}</span>
+      <span class="chip coins" id="coinChip">🪙 ${S.coins}</span>
+      <span class="petbadge" title="Your pet">${S.pet}</span>
+      <button class="gear" id="gear" title="Grown-ups: press and hold">⚙️<span class="ring"></span></button>
+    </div>
+  </header>`;
+}
+function wireGear(){
+  const g = document.getElementById('gear'); if (!g) return;
+  let t = null;
+  const start = e => { e.preventDefault(); g.classList.add('holding'); t = setTimeout(() => { g.classList.remove('holding'); renderParent(); }, 1200); };
+  const stop = () => { g.classList.remove('holding'); clearTimeout(t); };
+  g.addEventListener('pointerdown', start); g.addEventListener('pointerup', stop); g.addEventListener('pointerleave', stop);
+  g.addEventListener('click', () => toast('Grown-ups: press and hold ⚙️'));
+}
+function closeModal(){ document.querySelectorAll('.overlay').forEach(o => o.remove()); }
+function modal(html){
+  closeModal();
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = `<div class="modal"><button class="xbtn" onclick="closeModal()">✖</button>${html}</div>`;
+  o.addEventListener('click', e => { if (e.target === o) closeModal(); });
+  document.body.appendChild(o);
+}
+const starStr = n => '⭐'.repeat(n) + '☆'.repeat(3-n);
+
+/* ---------------- MAP ---------------- */
+const XS = [22, 58, 80, 46, 18];
+const ROW = 118, TOP = 70;
+function renderMap(){
+  screen = 'map'; stopTimer(); closeModal();
+  const cur = currentIsland();
+  const huntOk = islandsWon() >= 3;
+  let html = headerHTML();
+  html += `<div class="toolbar">
+    <button class="bigbtn b-orange" ${huntOk ? '' : 'disabled'} onclick="startQuiz('hunt')">🗺️ Treasure Hunt
+      <small>${huntOk ? (S.huntDay === today() ? 'Mixed questions from all your islands' : '🎁 Daily bonus waiting!') : 'Win stars on 3 islands to unlock'}</small></button>
+    <button class="bigbtn b-pink" onclick="renderShop()">🛍️ Pet Shop<small>Spend your coins on new friends</small></button>
+  </div>`;
+  for (const w of WORLDS){
+    const h = TOP + 5*ROW;
+    const pts = [];
+    let inner = '';
+    for (let n = w.from; n <= w.to; n++){
+      const i = n - w.from, x = XS[i], y = TOP + i*ROW;
+      pts.push([x, y + 48]);
+      const un = isUnlocked(n), st = starsOf(n);
+      const cls = !un ? 'locked' : (st === 3 ? 'done' : '') + (n === cur ? ' current' : '');
+      inner += `<button class="island ${cls}" style="left:${x}%;top:${y}px" onclick="${un ? `openIsland(${n})` : `toast('🔒 Win a star on island ${n-1} first!')`}">
+        <span class="num">${un ? n : '🔒'}</span><span class="stars">${un ? starStr(st) : ''}</span></button>`;
+      if (n === cur) inner += `<div class="mappet" style="left:calc(${x}% + ${x > 50 ? -100 : 56}px);top:${y+10}px">${S.pet}</div>`;
+    }
+    const d = pts.map((p,i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ');
+    const deco = w.deco.map((e,i) => `<span class="deco" style="left:${[6,84,40,70,10][i]}%;top:${[90,190,330,470,560][i]}px">${e}</span>`).join('');
+    html += `<section class="world ${w.key}" style="background:${w.bg};height:${h + 30}px">
+      <svg viewBox="0 0 100 ${h + 30}" preserveAspectRatio="none" style="height:${h + 30}px">
+        <path d="${d}" fill="none" stroke="${w.path}" stroke-width="6" stroke-dasharray="4 12" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".55"/>
+      </svg>
+      ${deco}<h2>${w.emoji} ${w.name} <small style="font-size:15px">(tables ${w.from}–${w.to})</small></h2>${inner}
+    </section>`;
+  }
+  html += `<div class="hint">Tap an island to play · Win ⭐ to unlock the next island</div>`;
+  app.innerHTML = html; wireGear();
+  if (cur > 2){ const isl = app.querySelectorAll('.island')[cur-1]; if (isl) isl.scrollIntoView({block:'center'}); }
+}
+
+function openIsland(n){
+  sfx('click');
+  const w = worldOf(n), p = !!S.practiced[n];
+  modal(`<div style="font-size:52px">${w.emoji}</div>
+    <h2>Island of ${n}</h2>
+    <div style="font-size:30px">${starStr(starsOf(n))}</div>
+    <p style="font-size:17px;margin:6px 0 4px">${w.name}</p>
+    <button class="bigbtn b-blue" onclick="renderLearn(${n})">📖 1. Learn<small>See the ${n} table and a cool trick</small></button>
+    <button class="bigbtn b-green" onclick="startQuiz('practice',${n})">🎯 2. Practice<small>10 questions, no rush, with hints</small></button>
+    <button class="bigbtn ${p ? 'b-purple' : 'b-grey'}" ${p ? `onclick="startQuiz('boss',${n})"` : `onclick="toast('Finish Practice first! 🎯')"`}>
+      ${w.boss} 3. Boss Challenge<small>${p ? `Beat ${w.bossName} to win stars!` : '🔒 Do Practice first'}</small></button>`);
+}
+
+/* ---------------- LEARN ---------------- */
+let L = null;
+function splitText(n,b){
+  if (n > 10 && n < 20) return `10×${b} + ${n-10}×${b} = ${10*b} + ${(n-10)*b}`;
+  if (n === 20) return `2×${b} = ${2*b} → add a 0`;
+  if (b > 10) return `${n}×10 + ${n}×${b-10} = ${n*10} + ${n*(b-10)}`;
+  return '';
+}
+function renderLearn(n, big){
+  screen = 'learn'; closeModal(); stopTimer();
+  L = {n, big: big === undefined ? S.superMode : big, shown:new Set(), hopping:false};
+  const max = L.big ? 20 : 10;
+  let rows = '';
+  for (let b = 1; b <= max; b++)
+    rows += `<button class="row" id="r${b}" onclick="revealRow(${b})"><span>${n} × ${b} = <span class="ans">❓</span></span><span class="split"></span></button>`;
+  let pads = '';
+  for (let i = 1; i <= max; i++) pads += `<div class="pad" id="p${i}"><span>?</span></div>`;
+  app.innerHTML = headerHTML() + `
+    <div class="topbar"><button class="xbtn" onclick="renderMap()">🏠</button><h2 style="margin:0;font-size:28px">📖 The ${n} Table</h2></div>
+    <div class="card">
+      <div class="trick">💡 <b>Trick:</b> ${TRICKS[n]}</div>
+      <div class="btnrow" style="margin:6px 0 12px">
+        <button class="bigbtn b-blue" style="flex:none;min-width:0;font-size:17px" onclick="revealAll()">👀 Show all</button>
+        <button class="bigbtn b-grey" style="flex:none;min-width:0;font-size:17px" onclick="renderLearn(${n},${L.big})">🙈 Hide all</button>
+        <label class="toggle"><input type="checkbox" ${L.big ? 'checked' : ''} onchange="renderLearn(${n},this.checked)"> Show up to × 20</label>
+      </div>
+      <p style="margin:4px 0 10px;font-size:17px">Tap each one to check if you were right!</p>
+      <div class="rows">${rows}</div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 4px;font-size:22px">${S.pet} Hop along! Count in ${n}s</h3>
+      <div class="pads">${pads}</div>
+      <div class="btnrow"><button class="bigbtn b-green" style="flex:none" onclick="hop()">🐾 Hop!</button></div>
+    </div>
+    <div class="btnrow"><button class="bigbtn b-purple" onclick="startQuiz('practice',${n})">🎯 I'm ready — Practice! ➜</button></div>`;
+  wireGear();
+}
+function revealRow(b, quiet){
+  const n = L.n, el = document.getElementById('r' + b); if (!el) return;
+  el.querySelector('.ans').textContent = n*b;
+  el.querySelector('.split').textContent = splitText(n,b);
+  el.classList.add('shown'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  L.shown.add(b);
+  if (!quiet){ sfx('click'); speak(`${say(n)} times ${say(b)} is ${n*b}`); }
+}
+function revealAll(){ const max = L.big ? 20 : 10; for (let b = 1; b <= max; b++) revealRow(b, true); sfx('coin'); }
+function hop(){
+  if (L.hopping) return; L.hopping = true;
+  const max = L.big ? 20 : 10, n = L.n;
+  document.querySelectorAll('.pad').forEach(p => { p.classList.remove('lit'); p.querySelector('span').textContent = '?'; const h = p.querySelector('.hopper'); if (h) h.remove(); });
+  let i = 0;
+  const step = () => {
+    if (screen !== 'learn' || !L || L.n !== n) return;
+    i++;
+    const prev = document.querySelector('.pad .hopper'); if (prev) prev.remove();
+    const pad = document.getElementById('p' + i); if (!pad){ L.hopping = false; return; }
+    pad.classList.add('lit'); pad.querySelector('span').textContent = n*i;
+    const h = document.createElement('div'); h.className = 'hopper'; h.textContent = S.pet; pad.appendChild(h);
+    sfx('hop', i);
+    if (i < max) setTimeout(step, 480); else { L.hopping = false; sfx('win'); }
+  };
+  step();
+}
+
+/* ---------------- QUIZ ---------------- */
+let Q = null;
+function today(){ return new Date().toDateString(); }
+function stopTimer(){ if (Q && Q.timerId){ clearInterval(Q.timerId); Q.timerId = null; } }
+
+function startQuiz(mode, n){
+  closeModal(); stopTimer(); sfx('click');
+  let pairs = [], count;
+  if (mode === 'hunt'){
+    const tables = []; for (let t = 1; t <= 20; t++) if (starsOf(t) > 0) tables.push(t);
+    tables.forEach(t => { for (let b = 2; b <= maxB(); b++) pairs.push([t,b]); });
+    count = 15;
+  } else {
+    for (let b = 1; b <= maxB(); b++) pairs.push([n,b]);
+    count = mode === 'boss' ? 15 : 10;
+  }
+  const list = pickQuestions(pairs, count);
+  if (mode !== 'practice') list.forEach(q => { q.swap = Math.random() < .3; });
+  Q = {mode, n, list, base:count, idx:0, correct:0, streak:0, coins:0, retries:0, locked:false, typedVal:'',
+       timeLeft:90, timeMax:90, timerId:null};
+  screen = 'quiz';
+  if (mode === 'boss'){
+    Q.timerId = setInterval(() => {
+      Q.timeLeft -= .25;
+      const t = document.getElementById('timerbar');
+      if (t){ t.style.width = Math.max(0, Q.timeLeft / Q.timeMax * 100) + '%'; t.parentElement.classList.toggle('low', Q.timeLeft < 20); }
+      if (Q.timeLeft <= 0){ stopTimer(); toast('⏰ Time\'s up!'); setTimeout(finishQuiz, 600); }
+    }, 250);
+  }
+  renderQuestion();
+}
+
+function isTypedQ(){
+  if (Q.mode === 'boss') return Q.idx % 3 === 2;
+  if (Q.mode === 'hunt') return Q.idx % 2 === 1;
+  return false;
+}
+
+function renderQuestion(){
+  const q = Q.list[Q.idx]; Q.locked = false; Q.typedVal = '';
+  q.typed = isTypedQ();
+  const [x,y] = q.swap ? [q.b,q.a] : [q.a,q.b];
+  const w = Q.n ? worldOf(Q.n) : null;
+  let top = `<div class="topbar"><button class="xbtn" onclick="renderMap()" title="Back to map">🏠</button>
+    <div class="progress"><div style="width:${Q.idx / Q.list.length * 100}%"></div></div>
+    <div class="streak">${Q.streak >= 2 ? '🔥' + Q.streak : ''}</div><span class="chip coins" id="coinChip">🪙 ${S.coins}</span></div>`;
+  let bossHTML = '';
+  if (Q.mode === 'boss'){
+    const hp = Math.max(0, Q.base - Q.correct);
+    bossHTML = `<div class="boss" id="boss"><div class="face">${w.boss}</div><div class="info">
+      <b>${w.bossName}</b> <span style="float:right">❤️ ${hp}/${Q.base}</span>
+      <div class="hp"><div style="width:${hp / Q.base * 100}%"></div></div>
+      <div class="timer ${Q.timeLeft < 20 ? 'low' : ''}"><div id="timerbar" style="width:${Q.timeLeft / Q.timeMax * 100}%"></div></div></div></div>`;
+  } else if (Q.mode === 'hunt'){
+    bossHTML = `<div class="boss" style="box-shadow:0 5px 0 #fed7aa"><div class="face">🏴‍☠️</div><div class="info"><b>Treasure Hunt!</b> Answer to dig for gold 🪙<br>
+      <span style="font-size:22px">${'💰'.repeat(Q.correct)}</span></div></div>`;
+  } else {
+    bossHTML = `<div style="text-align:center;font-size:18px;margin-bottom:8px">🎯 Practice the ${Q.n} table · Question ${Math.min(Q.idx+1, Q.list.length)} of ${Q.list.length} ${q.retry ? '· 🔁 Try this one again!' : ''}</div>`;
+  }
+  let answers;
+  if (q.typed){
+    answers = `<div class="typed" id="typed">&nbsp;</div><div class="numpad">
+      ${[1,2,3,4,5,6,7,8,9].map(d => `<button onclick="typeDigit(${d})">${d}</button>`).join('')}
+      <button class="del" onclick="typeDel()">⌫</button><button onclick="typeDigit(0)">0</button><button class="ok" onclick="typeOk()">✓</button></div>`;
+  } else {
+    q.choices = q.choices || makeChoices(q.a, q.b);
+    answers = `<div class="choices">${q.choices.map(c => `<button class="choice" data-v="${c}" onclick="answer(${c},this)">${c}</button>`).join('')}</div>`;
+  }
+  app.innerHTML = top + bossHTML + `<div class="qcard">
+      <button class="speak" onclick="speak('What is ${say(x)} times ${say(y)}?')">🔊</button>
+      <div class="question">${x} × ${y} = <span class="q">?</span></div>
+      ${answers}
+      <div class="feedback" id="fb"></div>
+    </div>`;
+}
+
+function typeDigit(d){ if (Q.locked || Q.typedVal.length >= 3) return; sfx('click'); Q.typedVal = (Q.typedVal === '0' ? '' : Q.typedVal) + d; updTyped(); }
+function typeDel(){ if (Q.locked) return; Q.typedVal = Q.typedVal.slice(0,-1); updTyped(); }
+function typeOk(){ if (Q.locked || !Q.typedVal) return; answer(parseInt(Q.typedVal,10), null); }
+function updTyped(){ const t = document.getElementById('typed'); if (t) t.innerHTML = Q.typedVal || '&nbsp;'; }
+
+function hintHTML(a,b){
+  const ans = a*b;
+  if (a > 10 && a < 20) return `Split it! ${a} × ${b} = (10 × ${b}) + (${a-10} × ${b}) = ${10*b} + ${(a-10)*b} = <b>${ans}</b>`;
+  if (a === 20) return `${b} × 2 = ${2*b}, then add a 0 → <b>${ans}</b>`;
+  if (b > 10) return `Split it! ${a} × ${b} = (${a} × 10) + (${a} × ${b-10}) = ${a*10} + ${a*(b-10)} = <b>${ans}</b>`;
+  if (a === 1) return `Anything × 1 stays the same → <b>${ans}</b>`;
+  const bubbles = Array.from({length:b}, (_,i) => `<span>${a*(i+1)}</span>`).join('');
+  return `Count in ${a}s, ${b} times:<div class="bubbles">${bubbles}</div>`;
+}
+
+function answer(val, btn){
+  if (Q.locked) return; Q.locked = true;
+  const q = Q.list[Q.idx], ans = q.a*q.b, ok = val === ans;
+  recordFact(q.a, q.b, ok);
+  const fb = document.getElementById('fb');
+  const typed = document.getElementById('typed');
+  if (btn || !q.typed){
+    document.querySelectorAll('.choice').forEach(c => {
+      const v = +c.dataset.v;
+      if (v === ans) c.classList.add('right'); else if (c === btn) c.classList.add('wrong'); else c.classList.add('dim');
+    });
+  }
+  if (ok){
+    Q.streak++; S.totalCorrect++; S.bestStreak = Math.max(S.bestStreak, Q.streak);
+    if (!q.retry) Q.correct++;
+    const gain = q.retry ? 1 : 2; Q.coins += gain; addCoins(gain);
+    if (typed) typed.classList.add('right');
+    sfx('correct');
+    fb.innerHTML = `<span style="color:#16a34a">${CHEERS[Math.floor(Math.random()*CHEERS.length)]} +${gain}🪙</span>`;
+    if (Q.streak % 3 === 0){ Q.coins += 3; addCoins(3); setTimeout(() => { toast(`🔥 ${Q.streak} in a row! +3 🪙`); sfx('coin'); }, 200); }
+    if (Q.mode === 'boss'){ const bs = document.getElementById('boss'); if (bs){ bs.classList.add('hit'); sfx('hit'); } }
+    save();
+    setTimeout(nextQuestion, 850);
+  } else {
+    Q.streak = 0; sfx('wrong');
+    if (typed){ typed.classList.add('wrong'); typed.innerHTML = `<s style="opacity:.5">${val}</s>&nbsp;→&nbsp;<span style="color:#16a34a">${ans}</span>`; }
+    if (Q.mode !== 'boss' && !q.retry && Q.retries < 4){
+      Q.retries++; Q.list.push({a:q.a, b:q.b, swap:false, retry:true});
+    }
+    save();
+    if (Q.mode === 'boss'){
+      fb.innerHTML = `<span style="color:#e11d48">The answer is ${ans}. Keep going! 💪</span>`;
+      setTimeout(nextQuestion, 1700);
+    } else {
+      fb.innerHTML = `<div style="color:#e11d48">${OOPS[Math.floor(Math.random()*OOPS.length)]}</div>
+        <div class="hintbox">${hintHTML(q.a, q.b)}<div style="margin-top:6px">${q.swap ? q.b + ' × ' + q.a : q.a + ' × ' + q.b} = <b>${ans}</b></div></div>
+        <div class="btnrow" style="justify-content:center"><button class="bigbtn b-purple" style="flex:none" id="nextBtn" onclick="nextQuestion()">Got it! Next ➜</button></div>`;
+      speak(`${say(q.a)} times ${say(q.b)} is ${ans}`);
+    }
+  }
+}
+
+function nextQuestion(){
+  if (!Q || screen !== 'quiz') return;
+  Q.idx++;
+  if (Q.idx >= Q.list.length) finishQuiz(); else renderQuestion();
+}
+
+/* ---------------- RESULTS ---------------- */
+function finishQuiz(){
+  if (!Q || screen !== 'quiz') return;
+  stopTimer(); screen = 'results';
+  const {mode, n, correct, base} = Q;
+  let html = headerHTML() + `<div class="card result">`;
+  if (mode === 'practice'){
+    S.practiced[n] = true;
+    const w = worldOf(n);
+    html += `<div class="big">${correct >= 8 ? '🎉' : '🌱'}</div><h1>Practice done!</h1>
+      <p>You got <b>${correct} out of ${base}</b> right first time.</p>
+      <p>You earned <b>${Q.coins} 🪙</b></p>
+      <p>${correct >= 8 ? `You're ready to face ${w.bossName}! ${w.boss}` : 'Practice makes perfect — try once more, or go fight the boss!'}</p>
+      <div class="btnrow" style="justify-content:center">
+        <button class="bigbtn b-purple" onclick="startQuiz('boss',${n})">${w.boss} Boss Challenge!</button>
+        <button class="bigbtn b-green" onclick="startQuiz('practice',${n})">🔁 Practice again</button>
+        <button class="bigbtn b-blue" onclick="renderLearn(${n})">📖 Learn</button>
+        <button class="bigbtn b-grey" onclick="renderMap()">🗺️ Map</button></div>`;
+    if (correct >= 8){ sfx('win'); confetti(1800); }
+  } else if (mode === 'boss'){
+    const w = worldOf(n);
+    const st = correct >= 14 ? 3 : correct >= 11 ? 2 : correct >= 8 ? 1 : 0;
+    const old = starsOf(n);
+    let bonus = 0;
+    if (st > old){ bonus = (st - old) * 10; S.stars[n] = st; addCoins(bonus); }
+    const newlyUnlocked = st > 0 && old === 0 && n < 20 && !isUnlockedBefore(n+1, old);
+    html += st > 0
+      ? `<div class="big">🏆</div><h1>You beat ${w.bossName}!</h1>`
+      : `<div class="big">${w.boss}</div><h1>So close!</h1>`;
+    html += `<div class="starrow">${'<span>⭐</span>'.repeat(st)}${'<span style="opacity:.25">⭐</span>'.repeat(3-st)}</div>
+      <p><b>${correct} out of ${base}</b> correct</p>
+      <p>Coins earned: <b>${Q.coins + bonus} 🪙</b>${bonus ? ` (includes ⭐ bonus +${bonus})` : ''}</p>
+      ${st === 0 ? '<p>You need 8 right to win a star. Practise a bit and try again — you can do it! 💪</p>' : ''}
+      ${st > 0 && st < 3 ? '<p>Get 14 or more for 3 stars! 🌟</p>' : ''}
+      ${newlyUnlocked ? `<p style="font-size:24px">🔓 Island ${n+1} is now open!</p>` : ''}
+      <div class="btnrow" style="justify-content:center">
+        ${st > 0 && n < 20 ? `<button class="bigbtn b-green" onclick="renderMap();openIsland(${n+1})">➡️ Island ${n+1}</button>` : ''}
+        <button class="bigbtn b-purple" onclick="startQuiz('boss',${n})">🔁 Try again</button>
+        ${st === 0 ? `<button class="bigbtn b-green" onclick="startQuiz('practice',${n})">🎯 Practice</button>` : ''}
+        <button class="bigbtn b-grey" onclick="renderMap()">🗺️ Map</button></div>`;
+    if (st > 0){ sfx('win'); confetti(); }
+    if (n === 20 && st > 0 && totalStars() >= 20) setTimeout(() => toast('👑 You finished the whole adventure!'), 1500);
+  } else {
+    let bonus = 0;
+    if (S.huntDay !== today()){ bonus = 25; S.huntDay = today(); addCoins(bonus); }
+    html += `<div class="big">🎁</div><h1>Treasure found!</h1>
+      <p><b>${correct} out of ${base}</b> right first time</p>
+      <p>Coins: <b>${Q.coins + bonus} 🪙</b>${bonus ? ' (includes 🎁 daily bonus +25)' : ''}</p>
+      <div class="btnrow" style="justify-content:center">
+        <button class="bigbtn b-orange" onclick="startQuiz('hunt')">🔁 Hunt again</button>
+        <button class="bigbtn b-pink" onclick="renderShop()">🛍️ Pet Shop</button>
+        <button class="bigbtn b-grey" onclick="renderMap()">🗺️ Map</button></div>`;
+    sfx('win'); confetti();
+  }
+  html += `</div>`;
+  save();
+  app.innerHTML = html; wireGear();
+}
+// island n+1 was already open before this win if it is a starting island
+function isUnlockedBefore(m){ return m <= 2 || m === 10; }
+
+/* ---------------- SHOP ---------------- */
+function renderShop(){
+  screen = 'shop'; closeModal(); stopTimer();
+  const cards = PETS.map(p => {
+    const own = S.pets.includes(p.e), active = S.pet === p.e;
+    const btn = active ? `<button class="b-purple" style="color:#fff" disabled>✨ With you</button>`
+      : own ? `<button class="b-blue" style="color:#fff" onclick="choosePet('${p.e}')">Choose</button>`
+      : `<button class="${S.coins >= p.price ? 'b-green' : 'b-grey'}" style="color:#fff" onclick="buyPet('${p.e}')">🪙 ${p.price}</button>`;
+    return `<div class="pet ${active ? 'active' : ''}"><div class="e" style="${own ? '' : 'filter:grayscale(.2)'}">${p.e}</div><div class="n">${p.name}</div>${btn}</div>`;
+  }).join('');
+  app.innerHTML = headerHTML() + `
+    <div class="topbar"><button class="xbtn" onclick="renderMap()">🏠</button><h2 style="margin:0;font-size:28px">🛍️ Pet Shop</h2></div>
+    <p style="font-size:18px;margin:0 0 12px">Earn 🪙 by answering questions. Your pet travels with you on the map!</p>
+    <div class="pets">${cards}</div>`;
+  wireGear();
+}
+function buyPet(e){
+  const p = PETS.find(x => x.e === e);
+  if (S.coins < p.price){ sfx('wrong'); toast(`You need ${p.price - S.coins} more 🪙`); return; }
+  S.coins -= p.price; S.pets.push(e); S.pet = e; save(); sfx('buy'); confetti(1500);
+  toast(`${e} ${p.name} joined you!`); renderShop();
+}
+function choosePet(e){ S.pet = e; save(); sfx('click'); renderShop(); }
+
+/* ---------------- PARENT CORNER ---------------- */
+function renderParent(){
+  screen = 'parent'; closeModal(); stopTimer();
+  let chips = '';
+  for (let t = 1; t <= 20; t++){
+    let c = 0, w = 0;
+    for (let b = 1; b <= 20; b++){ const f = S.facts[fkey(t,b)]; if (f){ c += f.c; w += f.w; } }
+    const tot = c + w, pct = tot ? Math.round(c / tot * 100) : null;
+    const bg = pct === null ? '#f1f5f9' : pct >= 90 ? '#bbf7d0' : pct >= 70 ? '#fef08a' : '#fecdd3';
+    chips += `<div class="tchip" style="background:${bg}">×${t} ${starStr(starsOf(t))}<small>${pct === null ? 'not started' : pct + '% · ' + tot + ' answers'}</small></div>`;
+  }
+  const tricky = Object.entries(S.facts).filter(([,f]) => f.w > 0)
+    .sort((x,y) => (y[1].w - y[1].c*.5) - (x[1].w - x[1].c*.5)).slice(0,10)
+    .map(([k,f]) => { const [a,b] = k.split('x').map(Number); return `<li><b>${a} × ${b} = ${a*b}</b> — ✖ ${f.w} wrong, ✔ ${f.c} right</li>`; }).join('');
+  app.innerHTML = headerHTML() + `
+    <div class="topbar"><button class="xbtn" onclick="renderMap()">🏠</button><h2 style="margin:0;font-size:28px">⚙️ Grown-ups Corner</h2></div>
+    <div class="card"><h3 style="margin-top:0">Progress</h3>
+      <p>⭐ ${totalStars()} / 60 stars · 🏝️ ${islandsWon()} / 20 islands · ✔ ${S.totalCorrect} correct answers · 🔥 best streak ${S.bestStreak} · 🪙 ${S.coins}</p>
+      <div class="tables">${chips}</div>
+      <p style="font-size:13px;opacity:.7">Green ≥ 90% · Yellow ≥ 70% · Pink needs more practice</p></div>
+    <div class="card"><h3 style="margin-top:0">Trickiest facts</h3>
+      ${tricky ? `<ul class="tricky">${tricky}</ul><p style="font-size:14px;opacity:.75">These come up more often automatically until she gets them right.</p>` : '<p>No mistakes recorded yet.</p>'}</div>
+    <div class="card"><h3 style="margin-top:0">Settings</h3>
+      <div class="btnrow">
+        <label class="toggle"><input type="checkbox" ${S.sound ? 'checked' : ''} onchange="S.sound=this.checked;save()"> 🔔 Sounds</label>
+        <label class="toggle"><input type="checkbox" ${S.voice ? 'checked' : ''} onchange="S.voice=this.checked;save()"> 🗣️ Read-aloud voice</label>
+        <label class="toggle"><input type="checkbox" ${S.superMode ? 'checked' : ''} onchange="S.superMode=this.checked;save()"> 🚀 Super mode (× 1 to 20 instead of × 1 to 10)</label>
+      </div>
+      <div class="btnrow"><button class="bigbtn b-orange" style="flex:none" onclick="unlockAll()">🔓 Unlock all islands</button>
+        <button class="bigbtn" style="flex:none;background:#e11d48" onclick="resetAll()">🗑️ Reset all progress</button></div>
+    </div>`;
+  wireGear();
+}
+function unlockAll(){
+  if (!confirm('Unlock every island? (Gives 1 star to islands with no stars.)')) return;
+  for (let t = 1; t <= 20; t++){ if (!S.stars[t]) S.stars[t] = 1; S.practiced[t] = true; }
+  save(); renderParent();
+}
+function resetAll(){
+  if (!confirm('Erase ALL progress, stars, coins and pets?')) return;
+  if (!confirm('Are you really sure? This cannot be undone.')) return;
+  S = defaultState(); save(); renderMap();
+}
+
+/* ---------------- keyboard ---------------- */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ closeModal(); return; }
+  if (screen !== 'quiz' || !Q) return;
+  const nb = document.getElementById('nextBtn');
+  if (nb && e.key === 'Enter'){ nextQuestion(); return; }
+  const q = Q.list[Q.idx];
+  if (q.typed){
+    if (/^[0-9]$/.test(e.key)) typeDigit(+e.key);
+    else if (e.key === 'Backspace') typeDel();
+    else if (e.key === 'Enter') typeOk();
+  } else if (/^[1-4]$/.test(e.key) && q.choices){
+    const btn = document.querySelectorAll('.choice')[+e.key - 1];
+    if (btn) answer(q.choices[+e.key - 1], btn);
+  }
+});
+
+/* ---------------- self-check (runs once, silently) ---------------- */
+(function selfTest(){
+  for (let a = 1; a <= 20; a++) for (let b = 1; b <= 20; b++){
+    const ch = makeChoices(a,b);
+    if (ch.length !== 4 || new Set(ch).size !== 4 || !ch.includes(a*b) || ch.some(c => c <= 0))
+      console.error('Bad choices for', a, b, ch);
+  }
+})();
+
+renderMap();
+</script>
+</body>
+</html>
