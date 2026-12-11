@@ -108,6 +108,21 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .mpad .fire{background:#f97316;box-shadow:0 5px 0 #9a3412}
 .mpad .del{background:#64748b;box-shadow:0 5px 0 #334155}
 .combo{color:#fde047}
+/* phones: smaller meteors and keypad so there is more sky */
+@media (max-width:480px),(max-height:500px){
+  .meteor{width:84px;height:84px;margin-left:-42px}
+  .meteor .rock{font-size:22px}
+  .meteor::before{bottom:56px;height:70px}
+  .mpad button{height:52px;font-size:26px}
+  .display{height:52px;font-size:36px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #meteor{grid-template-columns:1fr 260px}
+  .mpad{gap:6px}.mpad button{height:42px;font-size:22px}
+  .display{height:42px;font-size:30px}
+  .panel{padding:4px 8px}
+  .mtop{padding:4px 10px}
+}
 
 /* ---------------- MEMORY ---------------- */
 .mmtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -334,7 +349,8 @@ function startMeteor(){
   stopMemory(); closeModal(); sfx('click'); screen = 'meteor';
   document.body.style.overflow = 'hidden';
   M = {score:0, level:1, lives:3, blasted:0, combo:0, bestCombo:0, coins:0, meteors:[], typed:'', spawnT:0.6, spawned:0,
-       last:0, running:true, paused:false, missed:[], again:[], pool:factPool()};
+       last:0, running:true, paused:false, missed:[], again:[], pool:factPool(),
+       sz:(innerWidth <= 480 || innerHeight <= 500) ? 84 : 104};
   app.innerHTML = `<div id="meteor">
     <div class="mtop">
       <button class="icon" onclick="pauseMeteor()">⏸</button>
@@ -390,7 +406,7 @@ function spawnMeteor(){
   let xPct = 50;
   for (let t = 0; t < 12; t++){
     xPct = 12 + Math.random()*76;
-    if (M.meteors.every(m => m.dead || m.y > 200 || Math.abs(m.xPct - xPct) * W / 100 > 120)) break;
+    if (M.meteors.every(m => m.dead || m.y > 200 || Math.abs(m.xPct - xPct) * W / 100 > M.sz + 16)) break;
   }
   const swap = Math.random() < .4;
   const el = document.createElement('div');
@@ -399,13 +415,13 @@ function spawnMeteor(){
   el.innerHTML = `<div class="rock">${swap ? b : a}×${swap ? a : b}</div>${kind === 'gold' ? '<span class="tag">⭐</span>' : kind === 'heart' ? '<span class="tag">❤️</span>' : ''}`;
   M.area.appendChild(el);
   const ground = M.area.clientHeight - 60;
-  M.meteors.push({a, b, ans:a*b, kind, el, xPct, y:-110, v:(ground + 110) / mParams().fall, dead:false});
+  M.meteors.push({a, b, ans:a*b, kind, el, xPct, y:-M.sz - 6, v:(ground + M.sz) / mParams().fall, dead:false});
 }
 function mLoop(t){
   if (!M || !M.running) return;
   if (M.paused){ M.last = 0; requestAnimationFrame(mLoop); return; }
   const dt = M.last ? Math.max(0, Math.min(.05, (t - M.last) / 1000)) : 0; M.last = t;
-  const ground = M.area.clientHeight - 60 - 104;
+  const ground = M.area.clientHeight - 60 - M.sz;
   const p = mParams();
   const alive = M.meteors.filter(m => !m.dead);
   M.spawnT -= dt;
@@ -455,7 +471,7 @@ function blast(m){
   M.score += pts; M.coins += m.kind === 'gold' ? 6 : 1;
   // laser
   const W = M.area.clientWidth, H = M.area.clientHeight;
-  const cx = W/2, cy = H - 60, mx = m.xPct/100*W, my = m.y + 52;
+  const cx = W/2, cy = H - 60, mx = m.xPct/100*W, my = m.y + M.sz/2;
   const len = Math.hypot(mx - cx, cy - my), ang = Math.atan2(mx - cx, cy - my) * 180 / Math.PI;
   const l = document.createElement('div'); l.className = 'laser';
   l.style.left = cx + 'px'; l.style.top = (cy - len) + 'px'; l.style.height = len + 'px'; l.style.transform = `rotate(${ang}deg)`;
