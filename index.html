@@ -369,6 +369,7 @@ function renderMap(){
     <button class="bigbtn b-orange" ${huntOk ? '' : 'disabled'} onclick="startQuiz('hunt')">🗺️ Treasure Hunt
       <small>${huntOk ? (S.huntDay === today() ? 'Mixed questions from all your islands' : '🎁 Daily bonus waiting!') : 'Win stars on 3 islands to unlock'}</small></button>
     <button class="bigbtn b-pink" onclick="renderShop()">🛍️ Pet Shop<small>Spend your coins on new friends</small></button>
+    <button class="bigbtn b-purple" onclick="location.href='arcade/'">🎮 NEW! Tables Arcade<small>Meteor Blaster & Memory Match</small></button>
   </div>`;
   for (const w of WORLDS){
     const h = TOP + 5*ROW;

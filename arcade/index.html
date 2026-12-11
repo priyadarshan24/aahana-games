@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tables Arcade">
+<title>Aahana's Times Table Arcade</title>
+<style>
+:root{--purple:#8b5cf6;--pink:#ff6fae;--ink:#3b2a5a;--green:#22c55e;--orange:#fb923c;--red:#f43f5e;--card:#fffdf7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;min-height:100%;overscroll-behavior:none}
+body{font-family:"Chalkboard SE","Comic Sans MS","Comic Neue",ui-rounded,system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(#c7d2fe,#fbcfe8) fixed;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+#app{max-width:980px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 12px 40px}
+
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#fff;border-radius:22px;
+  padding:10px 16px;box-shadow:0 4px 0 #ddd6fe;margin-bottom:14px}
+.title{font-size:clamp(18px,3.4vw,28px);font-weight:bold;color:var(--purple)}
+.stats{display:flex;gap:8px;align-items:center}
+.chip{background:#fde68a;border-radius:999px;padding:6px 12px;font-size:18px;font-weight:bold;white-space:nowrap}
+.icon{background:#ede9fe;border-radius:50%;width:44px;height:44px;font-size:20px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.card{background:var(--card);border-radius:26px;padding:16px 18px;box-shadow:0 6px 0 rgba(0,0,0,.08);margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:22px}
+
+.games{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media (max-width:640px){.games{grid-template-columns:1fr}}
+.game{border-radius:30px;padding:22px;color:#fff;text-align:left;box-shadow:0 8px 0 rgba(0,0,0,.2);position:relative;overflow:hidden;min-height:250px;transition:transform .1s}
+.game:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.game h2{margin:0;font-size:34px;position:relative;z-index:1}
+.game p{font-size:18px;margin:8px 0;position:relative;z-index:1;max-width:80%}
+.game .art{position:absolute;right:14px;bottom:6px;font-size:96px;opacity:.95}
+.game .best{position:relative;z-index:1;background:rgba(255,255,255,.25);display:inline-block;border-radius:999px;padding:6px 14px;font-size:16px;margin-top:6px}
+.g-meteor{background:radial-gradient(circle at 20% 20%,#6d28d9,#1e1b4b 75%)}
+.g-memory{background:linear-gradient(135deg,#f472b6,#fb923c)}
+.play{display:inline-block;margin-top:14px;background:#fff;color:var(--purple);border-radius:999px;padding:10px 26px;font-size:22px;font-weight:bold;position:relative;z-index:1}
+.g-memory .play{color:#ea580c}
+
+.tchips{display:flex;flex-wrap:wrap;gap:8px}
+.tchip{width:52px;height:46px;border-radius:14px;font-size:19px;font-weight:bold;background:#f1f5f9;box-shadow:0 3px 0 #cbd5e1}
+.tchip.on{background:var(--purple);color:#fff;box-shadow:0 3px 0 #5b21b6}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pbtn{border-radius:999px;padding:8px 14px;font-size:16px;font-weight:bold;background:#fff;box-shadow:0 3px 0 #ddd6fe}
+.pbtn.on{background:#fde68a;box-shadow:0 3px 0 #f59e0b}
+.badges{display:flex;flex-wrap:wrap;gap:10px}
+.badge{width:96px;text-align:center;background:#fff;border-radius:18px;padding:8px 4px;box-shadow:0 3px 0 #ddd6fe;font-size:12px}
+.badge .e{font-size:36px;display:block}
+.badge.locked{filter:grayscale(1);opacity:.4}
+
+.bigbtn{padding:14px 22px;border-radius:20px;font-size:21px;font-weight:bold;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.b-purple{background:var(--purple)}.b-green{background:var(--green)}.b-grey{background:#94a3b8}.b-orange{background:var(--orange)}.b-pink{background:var(--pink)}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+
+/* ---------------- METEOR ---------------- */
+#meteor{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:#0b0820;color:#fff;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (orientation:landscape){#meteor{grid-template-columns:1fr 330px;grid-template-rows:auto 1fr}
+  #meteor .mtop{grid-column:1 / 3}#meteor .panel{grid-row:2;grid-column:2;justify-content:center}}
+.mtop{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:20px;font-weight:bold}
+.mtop .sp{flex:1}
+.mtop .icon{background:rgba(255,255,255,.15);color:#fff}
+.hearts{font-size:22px;letter-spacing:2px}
+#area{position:relative;overflow:hidden;
+  background:
+    radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(2px 2px at 70% 20%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 40% 70%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 60%,#fff,transparent),
+    radial-gradient(2px 2px at 55% 45%,#c4b5fd,transparent),radial-gradient(1.5px 1.5px at 10% 80%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 30% 10%,#fde68a,transparent),radial-gradient(2px 2px at 90% 35%,#fff,transparent),
+    radial-gradient(ellipse at 50% 120%,#4c1d95,#0b0820 70%);
+  background-size:300px 300px,300px 300px,300px 300px,300px 300px,300px 300px,300px 300px,300px 300px,300px 300px,100% 100%;
+  animation:stars 40s linear infinite}
+#area.shake{animation:stars 40s linear infinite,bigshake .4s}
+.planet{position:absolute;left:-15%;right:-15%;bottom:-70px;height:130px;border-radius:50% 50% 0 0;
+  background:radial-gradient(ellipse at 50% 0%,#86efac,#16a34a 45%,#14532d);box-shadow:0 -8px 30px #22c55e88}
+.planet.hurt{background:radial-gradient(ellipse at 50% 0%,#fca5a5,#dc2626 45%,#7f1d1d);box-shadow:0 -8px 30px #f43f5e}
+.cannon{position:absolute;left:50%;bottom:30px;font-size:46px;transform:translateX(-50%) rotate(-45deg)}
+.home-deco{position:absolute;bottom:14px;font-size:28px}
+.meteor{position:absolute;top:0;width:104px;height:104px;margin-left:-52px;will-change:transform}
+.meteor .rock{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 30% 30%,#d6a77a,#8b5a2b 55%,#4a2c14);box-shadow:inset -8px -8px 0 rgba(0,0,0,.25),0 0 18px #fb923c88;
+  font-size:28px;font-weight:bold;color:#fff;text-shadow:0 2px 0 #000;white-space:nowrap}
+.meteor::before{content:"";position:absolute;left:22px;right:22px;bottom:70px;height:90px;border-radius:50% 50% 40% 40%;
+  background:linear-gradient(to top,#fb923c,#fde04788,transparent);filter:blur(3px)}
+.meteor.gold .rock{background:radial-gradient(circle at 30% 30%,#fef08a,#eab308 55%,#a16207);box-shadow:0 0 26px #fde047}
+.meteor.heart .rock{background:radial-gradient(circle at 30% 30%,#fbcfe8,#ec4899 55%,#9d174d);box-shadow:0 0 26px #f472b6}
+.meteor .tag{position:absolute;top:-10px;right:-6px;font-size:26px}
+.meteor.danger .rock{box-shadow:0 0 0 4px #f43f5e,0 0 24px #f43f5e}
+.meteor.boom .rock{background:none;box-shadow:none;font-size:80px;animation:boom .45s forwards}
+.meteor.boom::before{display:none}
+.laser{position:absolute;width:6px;margin-left:-3px;background:linear-gradient(#fde047,#f472b6);border-radius:3px;box-shadow:0 0 12px #fde047;
+  transform-origin:50% 100%;animation:fadeout .25s forwards;pointer-events:none}
+.floater{position:absolute;font-size:26px;font-weight:bold;pointer-events:none;animation:floatup 1s forwards;white-space:nowrap;text-shadow:0 2px 0 #000}
+.missfact{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:18px;padding:8px 18px;
+  font-size:28px;font-weight:bold;animation:floatup 2.2s forwards;white-space:nowrap;pointer-events:none;z-index:5}
+.banner{position:absolute;left:50%;top:35%;transform:translate(-50%,-50%);font-size:48px;font-weight:bold;color:#fde047;text-shadow:0 4px 0 #7c3aed;
+  animation:bannerIn 1.6s forwards;white-space:nowrap;pointer-events:none;z-index:6}
+.panel{display:flex;flex-direction:column;gap:8px;padding:8px 12px 12px;background:#1e1b4b}
+.display{height:64px;border-radius:18px;background:#0b0820;border:3px solid #7c3aed;display:flex;align-items:center;justify-content:center;
+  font-size:44px;font-weight:bold;color:#fde047;letter-spacing:4px}
+.display.bad{border-color:var(--red);color:var(--red);animation:shake .35s}
+.display.good{border-color:var(--green);color:#86efac}
+.mpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mpad button{height:62px;border-radius:16px;font-size:30px;font-weight:bold;background:#4c1d95;color:#fff;box-shadow:0 5px 0 #2e1065}
+.mpad button:active,.mpad button.pressed{transform:translateY(4px);box-shadow:0 1px 0 #2e1065}
+.mpad .fire{background:#f97316;box-shadow:0 5px 0 #9a3412}
+.mpad .del{background:#64748b;box-shadow:0 5px 0 #334155}
+.combo{color:#fde047}
+
+/* ---------------- MEMORY ---------------- */
+.mmtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.mmtop .sp{flex:1}
+.prompt{text-align:center;font-size:22px;font-weight:bold;min-height:34px;margin-bottom:8px}
+.board{display:grid;gap:10px;margin:0 auto}
+.mcard{aspect-ratio:4/3;perspective:800px;background:none;padding:0}
+.mcard .inner{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.mcard.up .inner,.mcard.done .inner{transform:rotateY(180deg)}
+.mcard .face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;
+  font-weight:bold;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.mcard .back{background:repeating-linear-gradient(45deg,#60a5fa,#60a5fa 12px,#3b82f6 12px,#3b82f6 24px);color:#fff;font-size:34px}
+.mcard .front{transform:rotateY(180deg);font-size:clamp(20px,4.4vw,38px)}
+.mcard .front.q{background:#ede9fe;color:#6d28d9;border:4px solid #a78bfa}
+.mcard .front.a{background:#ffedd5;color:#c2410c;border:4px solid #fb923c}
+.mcard.done .front{background:#dcfce7;border-color:#22c55e;color:#15803d;animation:pop .4s}
+.mcard.done{opacity:.85}
+.mcard.nope .front{animation:shake .4s;border-color:var(--red)}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:560px){.levels{grid-template-columns:1fr}}
+.lvl{border-radius:24px;padding:18px;color:#fff;font-size:26px;font-weight:bold;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.lvl small{display:block;font-size:15px;font-weight:normal;margin-top:4px}
+
+/* ---------------- shared ---------------- */
+.overlay{position:fixed;inset:0;background:rgba(30,27,75,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;animation:fade .2s}
+.modal{background:var(--card);color:var(--ink);border-radius:30px;padding:22px;max-width:480px;width:100%;text-align:center;animation:pop .3s;max-height:90vh;overflow:auto}
+.modal h1{margin:4px 0;color:var(--purple);font-size:34px}
+.modal p{font-size:19px;margin:8px 0}
+.modal .big{font-size:76px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.facts span{background:#fef3c7;border-radius:12px;padding:6px 12px;font-size:20px;font-weight:bold}
+.starrow{font-size:56px}.starrow span{display:inline-block;animation:starIn .5s both}
+.starrow span:nth-child(2){animation-delay:.3s}.starrow span:nth-child(3){animation-delay:.6s}
+.toast{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:999px;padding:10px 22px;
+  font-size:21px;font-weight:bold;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:80;animation:toast 2s forwards;pointer-events:none;white-space:nowrap}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
+
+@keyframes stars{from{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}to{background-position:0 300px,0 300px,0 300px,0 300px,0 300px,0 300px,0 300px,0 300px,0 0}}
+@keyframes bigshake{0%,100%{transform:translate(0)}25%{transform:translate(-10px,4px)}50%{transform:translate(10px,-4px)}75%{transform:translate(-6px,2px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes boom{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}
+@keyframes fadeout{from{opacity:1}to{opacity:0}}
+@keyframes floatup{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-40px)}}
+@keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%)}}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes starIn{0%{transform:scale(0) rotate(-90deg);opacity:0}80%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-20px)}12%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="confetti"></canvas>
+<script>
+"use strict";
+/* =========================================================
+   Aahana's Times Table Arcade — recall games for tables 1–20
+   Meteor Blaster + Memory Match. Saved in this browser.
+   Reads (never writes) the Adventure game's save so her
+   trickiest facts from that game come up more often here.
+   ========================================================= */
+const SAVE_KEY = 'aahanaArcade_v1';
+const ADVENTURE_KEY = 'aahanaTables_v1';
+const PLAYER = 'Aahana';
+const WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+const say = n => n <= 20 ? WORDS[n] : String(n);
+const range = (a,b) => Array.from({length:b-a+1}, (_,i) => a+i);
+
+const BADGES = [
+  {id:'first',  e:'🌠', name:'First Blast',     test:s => s.blasted >= 1},
+  {id:'hunter', e:'💯', name:'100 Meteors',     test:s => s.blasted >= 100},
+  {id:'lvl5',   e:'🚀', name:'Reach Level 5',   test:s => s.bestLevel >= 5},
+  {id:'lvl10',  e:'🌌', name:'Reach Level 10',  test:s => s.bestLevel >= 10},
+  {id:'combo',  e:'🔥', name:'10 in a Row',     test:s => s.bestCombo >= 10},
+  {id:'k1',     e:'🏆', name:'1000 Points',     test:s => s.bestScore >= 1000},
+  {id:'match',  e:'🃏', name:'50 Matches',      test:s => s.matches >= 50},
+  {id:'brain',  e:'🧠', name:'3⭐ on Hard',      test:s => (s.mem.hard && s.mem.hard.stars === 3)},
+];
+
+/* ---------------- state ---------------- */
+const defaultState = () => ({coins:0, tables:range(2,20), maxB:10, sound:true, voice:true, facts:{},
+  bestScore:0, bestLevel:0, bestCombo:0, blasted:0, matches:0, mem:{}, badges:[]});
+let A = (() => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) return Object.assign(defaultState(), s); } catch(e){} return defaultState(); })();
+const ADV = (() => { try { return JSON.parse(localStorage.getItem(ADVENTURE_KEY)) || {}; } catch(e){ return {}; } })();
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(A)); } catch(e){} }
+
+/* ---------------- facts & weighting ---------------- */
+const fkey = (a,b) => a + 'x' + b;
+function factOf(a,b){ return A.facts[fkey(a,b)] || (ADV.facts && ADV.facts[fkey(a,b)]) || null; }
+function recordFact(a,b,ok){
+  const f = Object.assign({c:0,w:0,box:0}, A.facts[fkey(a,b)] || (ADV.facts && ADV.facts[fkey(a,b)]));
+  if (ok){ f.c++; f.box = Math.min(3, Math.max(f.box,1) + 1); } else { f.w++; f.box = 1; }
+  A.facts[fkey(a,b)] = f;
+}
+function weight(a,b){ const f = factOf(a,b); return f ? [3,7,2,1][f.box] : 3; }
+function trickyTables(){
+  const set = new Set();
+  const all = Object.assign({}, ADV.facts || {}, A.facts);
+  for (const k in all){ const f = all[k]; if (f.w > 0 && f.box <= 2) set.add(+k.split('x')[0]); }
+  return [...set].sort((a,b) => a-b);
+}
+function factPool(minDistinct){
+  let tables = A.tables.length ? A.tables : range(2,20);
+  let maxB = A.maxB;
+  const build = () => { const p = []; tables.forEach(t => { for (let b = (t === 1 ? 1 : 2); b <= maxB; b++) p.push([t,b]); }); return p; };
+  let pool = build();
+  if (minDistinct && new Set(pool.map(([a,b]) => a*b)).size < minDistinct){ maxB = 20; pool = build(); }
+  if (minDistinct && new Set(pool.map(([a,b]) => a*b)).size < minDistinct){ tables = range(2,12); pool = build(); }
+  return pool;
+}
+function weightedPick(pool){
+  const tot = pool.reduce((s,p) => s + weight(p[0],p[1]), 0);
+  let r = Math.random() * tot;
+  for (const p of pool){ r -= weight(p[0],p[1]); if (r <= 0) return p; }
+  return pool[pool.length-1];
+}
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ---------------- sound / voice / fx ---------------- */
+let AC = null;
+function tone(f,d,dl,t,v,slide){
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = t; const t0 = AC.currentTime + dl;
+  o.frequency.setValueAtTime(f,t0); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0+d);
+  g.gain.setValueAtTime(0.0001,t0); g.gain.linearRampToValueAtTime(v,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+  o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0+d+0.05);
+}
+function sfx(kind){
+  if (!A.sound) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch(e){ return; }
+  const P = {
+    click:[[700,.05,0,'sine',.08]], laser:[[1400,.18,0,'sawtooth',.06,300]], boom:[[160,.35,0,'square',.08,40]],
+    wrong:[[300,.15,0,'triangle',.15],[220,.2,.12,'triangle',.15]], hurt:[[200,.5,0,'sawtooth',.1,60]],
+    flip:[[520,.07,0,'sine',.1]], match:[[660,.1],[880,.12,.09],[1175,.18,.18]],
+    level:[[523,.12],[659,.12,.1],[784,.12,.2],[1047,.35,.3]], win:[[523,.14],[659,.14,.13],[784,.14,.26],[1047,.45,.39]],
+    coin:[[988,.08],[1319,.15,.07]], over:[[392,.2],[330,.2,.2],[262,.45,.4]],
+  };
+  (P[kind]||[]).forEach(([f,d,dl=0,t='sine',v=.15,sl]) => tone(f,d,dl,t,v,sl));
+}
+function speak(text){
+  if (!A.voice || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = .95; u.pitch = 1.15; speechSynthesis.speak(u); } catch(e){}
+}
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2100); }
+function confetti(ms = 2500){
+  const cv = document.getElementById('confetti'), ctx = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#f472b6','#60a5fa','#34d399','#fbbf24','#a78bfa','#fb7185'];
+  const ps = Array.from({length:150}, () => ({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*.5, vx:(Math.random()-.5)*4, vy:2+Math.random()*4,
+    r:5+Math.random()*6, a:Math.random()*6, va:(Math.random()-.5)*.3, c:cols[Math.floor(Math.random()*cols.length)]}));
+  const end = performance.now() + ms;
+  (function fr(now){ ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=.05; p.a+=p.va; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a); ctx.fillStyle=p.c; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6); ctx.restore(); });
+    if (now < end) requestAnimationFrame(fr); else ctx.clearRect(0,0,cv.width,cv.height); })(performance.now());
+}
+function closeModal(){ document.querySelectorAll('.overlay').forEach(o => o.remove()); }
+function modal(html){ closeModal(); const o = document.createElement('div'); o.className = 'overlay'; o.innerHTML = `<div class="modal">${html}</div>`; document.body.appendChild(o); }
+function checkBadges(){
+  BADGES.forEach(b => { if (!A.badges.includes(b.id) && b.test(A)){ A.badges.push(b.id); setTimeout(() => { toast(`${b.e} New badge: ${b.name}!`); sfx('coin'); }, 900); } });
+  save();
+}
+
+/* ---------------- HOME ---------------- */
+const app = document.getElementById('app');
+let screen = 'home';
+function renderHome(){
+  screen = 'home'; stopMeteor(); stopMemory(); closeModal();
+  document.body.style.overflow = '';
+  const tricky = trickyTables();
+  const preset = (name, list) => { const on = JSON.stringify(list) === JSON.stringify(A.tables); return `<button class="pbtn ${on ? 'on' : ''}" onclick='setTables(${JSON.stringify(list)})'>${name}</button>`; };
+  app.innerHTML = `
+  <header>
+    <div class="title">🎮 ${PLAYER}'s Times Table Arcade</div>
+    <div class="stats">
+      <span class="chip">🪙 ${A.coins}</span>
+      <button class="icon" onclick="A.sound=!A.sound;save();renderHome()" title="Sound">${A.sound ? '🔔' : '🔕'}</button>
+      <a class="icon" href="../" title="Back to the Adventure map">🗺️</a>
+    </div>
+  </header>
+  <div style="text-align:center;font-size:24px;font-weight:bold;margin:4px 0 12px">Which game do you want to play? 👇</div>
+  <div class="games">
+    <button class="game g-meteor" onclick="startMeteor()">
+      <h2>☄️ Meteor Blaster</h2>
+      <p>Meteors are falling! Type the answer to blast them before they hit the planet.</p>
+      <span class="best">🏆 Best: ${A.bestScore} · Level ${A.bestLevel || '–'}</span><br>
+      <span class="play">▶ Play</span><span class="art">🚀</span>
+    </button>
+    <button class="game g-memory" onclick="renderMemoryLevels()">
+      <h2>🃏 Memory Match</h2>
+      <p>Flip the cards and match each question with its answer.</p>
+      <span class="best">${['easy','medium','hard'].map(l => A.mem[l] ? '⭐'.repeat(A.mem[l].stars) : '☆').join(' · ')}</span><br>
+      <span class="play">▶ Play</span><span class="art">🧠</span>
+    </button>
+  </div>
+  <div class="card">
+    <h3>📚 Which tables?</h3>
+    <div class="presets">
+      ${preset('All (2–20)', range(2,20))}${preset('2–10', range(2,10))}${preset('11–20', range(11,20))}
+      ${tricky.length ? preset('🎯 My tricky ones', tricky) : ''}
+      <button class="pbtn ${A.maxB === 20 ? 'on' : ''}" onclick="A.maxB=A.maxB===20?10:20;save();renderHome()">${A.maxB === 20 ? '🚀 Up to × 20' : 'Up to × 10'}</button>
+    </div>
+    <div class="tchips">${range(1,20).map(t => `<button class="tchip ${A.tables.includes(t) ? 'on' : ''}" onclick="toggleTable(${t})">${t}</button>`).join('')}</div>
+  </div>
+  <div class="card">
+    <h3>🏅 Badges (${A.badges.length}/${BADGES.length})</h3>
+    <div class="badges">${BADGES.map(b => `<div class="badge ${A.badges.includes(b.id) ? '' : 'locked'}"><span class="e">${b.e}</span>${b.name}</div>`).join('')}</div>
+  </div>`;
+}
+function setTables(list){ A.tables = list.slice(); save(); sfx('click'); renderHome(); }
+function toggleTable(t){
+  const i = A.tables.indexOf(t);
+  if (i >= 0){ if (A.tables.length === 1){ toast('Pick at least one table!'); return; } A.tables.splice(i,1); }
+  else { A.tables.push(t); A.tables.sort((a,b) => a-b); }
+  save(); sfx('click'); renderHome();
+}
+
+/* =========================================================
+   METEOR BLASTER
+   ========================================================= */
+let M = null;
+function mParams(){
+  const L = M.level;
+  return {fall: Math.max(5.5, 17 - L*1.3), max: Math.min(5, 1 + Math.floor(L/2)), gap: Math.max(1.3, 4.6 - L*0.35)};
+}
+function startMeteor(){
+  stopMemory(); closeModal(); sfx('click'); screen = 'meteor';
+  document.body.style.overflow = 'hidden';
+  M = {score:0, level:1, lives:3, blasted:0, combo:0, bestCombo:0, coins:0, meteors:[], typed:'', spawnT:0.6, spawned:0,
+       last:0, running:true, paused:false, missed:[], again:[], pool:factPool()};
+  app.innerHTML = `<div id="meteor">
+    <div class="mtop">
+      <button class="icon" onclick="pauseMeteor()">⏸</button>
+      <span>⭐ <span id="mScore">0</span></span><span>Lv <span id="mLevel">1</span></span>
+      <span class="combo" id="mCombo"></span><span class="sp"></span><span class="hearts" id="mLives"></span>
+    </div>
+    <div id="area"><div class="planet" id="planet"></div><div class="home-deco" style="left:18%">🏠</div><div class="home-deco" style="right:18%">🌳</div>
+      <div class="cannon" id="cannon">🚀</div></div>
+    <div class="panel">
+      <div class="display" id="mDisplay"></div>
+      <div class="mpad">
+        ${[1,2,3,4,5,6,7,8,9].map(d => `<button data-k="${d}">${d}</button>`).join('')}
+        <button class="del" data-k="del">⌫</button><button data-k="0">0</button><button class="fire" data-k="fire">🔥</button>
+      </div>
+    </div>
+  </div>`;
+  document.querySelectorAll('.mpad button').forEach(b => b.addEventListener('pointerdown', e => {
+    e.preventDefault(); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120); mKey(b.dataset.k);
+  }));
+  updHud();
+  M.area = document.getElementById('area');
+  setTimeout(() => banner('Level 1 — Go! 🚀'), 200);
+  requestAnimationFrame(mLoop);
+}
+function stopMeteor(){ if (M){ M.running = false; M = null; } }
+function updHud(){
+  if (!M) return;
+  document.getElementById('mScore').textContent = M.score;
+  document.getElementById('mLevel').textContent = M.level;
+  document.getElementById('mLives').textContent = '❤️'.repeat(M.lives) + '🖤'.repeat(Math.max(0, 3 - M.lives));
+  document.getElementById('mCombo').textContent = M.combo >= 3 ? `🔥×${M.combo}` : '';
+}
+function banner(text){
+  if (!M) return; const b = document.createElement('div'); b.className = 'banner'; b.textContent = text; M.area.appendChild(b); setTimeout(() => b.remove(), 1700);
+}
+function floater(text, x, y, color){
+  const f = document.createElement('div'); f.className = 'floater'; f.textContent = text; f.style.left = x + 'px'; f.style.top = y + 'px'; if (color) f.style.color = color;
+  M.area.appendChild(f); setTimeout(() => f.remove(), 1000);
+}
+function spawnMeteor(){
+  const onScreen = new Set(M.meteors.filter(m => !m.dead).map(m => m.ans));
+  let fact = null;
+  // facts she missed come back quickly
+  if (M.again.length && Math.random() < .65){ const i = M.again.findIndex(([a,b]) => !onScreen.has(a*b)); if (i >= 0) fact = M.again.splice(i,1)[0]; }
+  for (let tries = 0; !fact && tries < 30; tries++){ const p = weightedPick(M.pool); if (!onScreen.has(p[0]*p[1])) fact = p; }
+  if (!fact) return;
+  const [a,b] = fact;
+  M.spawned++;
+  let kind = 'rock';
+  if (M.spawned % 11 === 0) kind = 'gold';
+  else if (M.lives < 3 && Math.random() < .07) kind = 'heart';
+  const W = M.area.clientWidth;
+  let xPct = 50;
+  for (let t = 0; t < 12; t++){
+    xPct = 12 + Math.random()*76;
+    if (M.meteors.every(m => m.dead || m.y > 200 || Math.abs(m.xPct - xPct) * W / 100 > 120)) break;
+  }
+  const swap = Math.random() < .4;
+  const el = document.createElement('div');
+  el.className = 'meteor ' + (kind === 'rock' ? '' : kind);
+  el.style.left = xPct + '%';
+  el.innerHTML = `<div class="rock">${swap ? b : a}×${swap ? a : b}</div>${kind === 'gold' ? '<span class="tag">⭐</span>' : kind === 'heart' ? '<span class="tag">❤️</span>' : ''}`;
+  M.area.appendChild(el);
+  const ground = M.area.clientHeight - 60;
+  M.meteors.push({a, b, ans:a*b, kind, el, xPct, y:-110, v:(ground + 110) / mParams().fall, dead:false});
+}
+function mLoop(t){
+  if (!M || !M.running) return;
+  if (M.paused){ M.last = 0; requestAnimationFrame(mLoop); return; }
+  const dt = M.last ? Math.max(0, Math.min(.05, (t - M.last) / 1000)) : 0; M.last = t;
+  const ground = M.area.clientHeight - 60 - 104;
+  const p = mParams();
+  const alive = M.meteors.filter(m => !m.dead);
+  M.spawnT -= dt;
+  if (!alive.length && M.spawnT > .8) M.spawnT = .8;
+  if (M.spawnT <= 0 && alive.length < p.max){ spawnMeteor(); M.spawnT = p.gap; }
+  for (const m of alive){
+    m.y += m.v * dt;
+    m.el.style.transform = `translateY(${m.y}px)`;
+    if (m.y > ground * .7) m.el.classList.add('danger');
+    if (m.y >= ground) meteorHit(m);
+  }
+  M.meteors = M.meteors.filter(m => !m.dead || m.el.isConnected);
+  requestAnimationFrame(mLoop);
+}
+function mKey(k){
+  if (!M || M.paused || !M.running) return;
+  if (k === 'del'){ M.typed = M.typed.slice(0,-1); updDisplay(); sfx('click'); return; }
+  if (k === 'fire'){ if (M.typed) checkTyped(true); return; }
+  if (M.typed.length >= 3) return;
+  M.typed += k; sfx('click'); updDisplay(); checkTyped(false);
+}
+function updDisplay(cls){
+  const d = document.getElementById('mDisplay'); if (!d) return;
+  d.textContent = M.typed; d.className = 'display' + (cls ? ' ' + cls : '');
+}
+function checkTyped(force){
+  const v = parseInt(M.typed, 10);
+  const live = M.meteors.filter(m => !m.dead);
+  const match = live.filter(m => m.ans === v).sort((x,y) => y.y - x.y)[0];
+  const longer = live.some(m => m.ans !== v && String(m.ans).startsWith(M.typed));
+  if (match && (!longer || force)){ blast(match); return; }
+  if (!match && (!longer || force)) wrongTyped(live);
+}
+function wrongTyped(live){
+  sfx('wrong'); M.combo = 0; updHud();
+  if (live.length === 1) recordFact(live[0].a, live[0].b, false);
+  updDisplay('bad');
+  const was = M.typed; M.typed = '';
+  setTimeout(() => { if (M && !M.typed) updDisplay(); }, 380);
+  if (navigator.vibrate) navigator.vibrate(60);
+  return was;
+}
+function blast(m){
+  m.dead = true; recordFact(m.a, m.b, true);
+  M.combo++; M.bestCombo = Math.max(M.bestCombo, M.combo); M.blasted++;
+  const pts = 10 * M.level + Math.min(M.combo, 10) * 2 * (m.kind === 'gold' ? 3 : 1);
+  M.score += pts; M.coins += m.kind === 'gold' ? 6 : 1;
+  // laser
+  const W = M.area.clientWidth, H = M.area.clientHeight;
+  const cx = W/2, cy = H - 60, mx = m.xPct/100*W, my = m.y + 52;
+  const len = Math.hypot(mx - cx, cy - my), ang = Math.atan2(mx - cx, cy - my) * 180 / Math.PI;
+  const l = document.createElement('div'); l.className = 'laser';
+  l.style.left = cx + 'px'; l.style.top = (cy - len) + 'px'; l.style.height = len + 'px'; l.style.transform = `rotate(${ang}deg)`;
+  M.area.appendChild(l); setTimeout(() => l.remove(), 260);
+  document.getElementById('cannon').style.transform = `translateX(-50%) rotate(${ang - 45}deg)`;
+  sfx('laser'); setTimeout(() => sfx('boom'), 80);
+  m.el.classList.add('boom'); m.el.querySelector('.rock').textContent = '💥';
+  setTimeout(() => m.el.remove(), 460);
+  floater(`+${pts}`, mx, my, m.kind === 'gold' ? '#fde047' : '#86efac');
+  if (m.kind === 'gold'){ setTimeout(() => { floater('+6 🪙', mx, my + 30, '#fde047'); sfx('coin'); }, 150); }
+  if (m.kind === 'heart' && M.lives < 5){ M.lives++; setTimeout(() => floater('+1 ❤️', mx, my + 30, '#f9a8d4'), 150); }
+  if (M.combo > 0 && M.combo % 5 === 0) banner(`🔥 ${M.combo} in a row!`);
+  M.typed = ''; updDisplay('good'); setTimeout(() => { if (M && !M.typed) updDisplay(); }, 250);
+  if (M.blasted % 8 === 0){ M.level++; setTimeout(() => { if (M){ banner(`Level ${M.level}! 🚀`); sfx('level'); } }, 300); }
+  updHud();
+}
+function meteorHit(m){
+  m.dead = true; recordFact(m.a, m.b, false);
+  m.el.classList.add('boom'); m.el.querySelector('.rock').textContent = '💥'; setTimeout(() => m.el.remove(), 460);
+  M.combo = 0;
+  const k = fkey(m.a, m.b);
+  if (!M.missed.includes(k)) M.missed.push(k);
+  M.again.push([m.a, m.b]);
+  const note = document.createElement('div'); note.className = 'missfact'; note.textContent = `${m.a} × ${m.b} = ${m.ans}`;
+  M.area.appendChild(note); setTimeout(() => note.remove(), 2300);
+  if (m.kind !== 'rock'){ sfx('wrong'); updHud(); return; }   // bonus meteors don't cost a life
+  M.lives--; sfx('hurt');
+  speak(`${say(m.a)} times ${say(m.b)} is ${m.ans}`);
+  M.area.classList.remove('shake'); void M.area.offsetWidth; M.area.classList.add('shake');
+  const pl = document.getElementById('planet'); pl.classList.add('hurt'); setTimeout(() => pl && pl.classList.remove('hurt'), 500);
+  if (navigator.vibrate) navigator.vibrate(150);
+  updHud();
+  if (M.lives <= 0){ M.running = false; setTimeout(meteorOver, 900); }
+}
+function pauseMeteor(){
+  if (!M || !M.running) return; M.paused = true; sfx('click');
+  modal(`<div class="big">⏸</div><h1>Paused</h1><p>Score ${M.score} · Level ${M.level}</p>
+    <div class="btnrow"><button class="bigbtn b-green" onclick="resumeMeteor()">▶ Keep playing</button>
+    <button class="bigbtn b-grey" onclick="renderHome()">🏠 Quit</button></div>`);
+}
+function resumeMeteor(){ closeModal(); if (M){ M.paused = false; } }
+function meteorOver(){
+  if (!M) return;
+  sfx('over');
+  const newBest = M.score > A.bestScore;
+  A.bestScore = Math.max(A.bestScore, M.score); A.bestLevel = Math.max(A.bestLevel, M.level);
+  A.bestCombo = Math.max(A.bestCombo, M.bestCombo); A.blasted += M.blasted; A.coins += M.coins;
+  checkBadges(); save();
+  if (newBest && M.score > 0){ confetti(); setTimeout(() => sfx('win'), 600); }
+  const facts = M.missed.map(k => { const [a,b] = k.split('x').map(Number); return `<span>${a} × ${b} = ${a*b}</span>`; }).join('');
+  modal(`<div class="big">${newBest && M.score > 0 ? '🏆' : '🌍'}</div>
+    <h1>${newBest && M.score > 0 ? 'New High Score!' : 'Great flying!'}</h1>
+    <p style="font-size:30px;font-weight:bold">⭐ ${M.score}</p>
+    <p>Level ${M.level} · ☄️ ${M.blasted} blasted · 🔥 best streak ${M.bestCombo}</p>
+    <p>You earned <b>${M.coins} 🪙</b></p>
+    ${facts ? `<p style="margin-top:14px"><b>Let's remember these:</b></p><div class="facts">${facts}</div>` : '<p>No meteors got through the shield. WOW! 🛡️</p>'}
+    <div class="btnrow"><button class="bigbtn b-orange" onclick="startMeteor()">🔁 Play again</button>
+    <button class="bigbtn b-grey" onclick="renderHome()">🏠 Home</button></div>`);
+  if (M.missed.length) setTimeout(() => speak("Let's remember these ones!"), 700);
+  M = null;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && M && M.running && !M.paused) pauseMeteor(); });
+
+/* =========================================================
+   MEMORY MATCH
+   ========================================================= */
+const MEM = {easy:{pairs:6,cols:3,name:'Easy',color:'#22c55e'}, medium:{pairs:8,cols:4,name:'Medium',color:'#f59e0b'}, hard:{pairs:10,cols:4,name:'Hard',color:'#ef4444'}};
+let MM = null;
+function renderMemoryLevels(){
+  stopMeteor(); closeModal(); sfx('click'); screen = 'memlevels';
+  app.innerHTML = `<div class="mmtop"><button class="icon" onclick="renderHome()">🏠</button><h2 style="margin:0;font-size:30px">🃏 Memory Match</h2></div>
+    <div class="card"><p style="font-size:19px;margin:0">Turn over two cards. If a question card (<b style="color:#6d28d9">7 × 8</b>) goes with its answer card (<b style="color:#c2410c">56</b>), they're a match!
+    Try to remember where each card is. Fewer turns = more stars ⭐</p></div>
+    <div class="levels">${Object.entries(MEM).map(([k,c]) => `<button class="lvl" style="background:${c.color}" onclick="startMemory('${k}')">${c.name}
+      <small>${c.pairs} pairs · ${c.pairs*2} cards</small><small>${A.mem[k] ? '⭐'.repeat(A.mem[k].stars) + ' · best ' + A.mem[k].moves + ' turns' : 'Not played yet'}</small></button>`).join('')}</div>`;
+}
+function stopMemory(){ if (MM){ clearInterval(MM.timer); MM = null; } }
+function startMemory(level){
+  stopMemory(); closeModal(); sfx('click'); screen = 'memory';
+  const cfg = MEM[level];
+  const pool = factPool(cfg.pairs);
+  const used = new Set(), facts = [];
+  for (let tries = 0; facts.length < cfg.pairs && tries < 500; tries++){
+    const p = weightedPick(pool); if (!used.has(p[0]*p[1])){ used.add(p[0]*p[1]); facts.push(p); }
+  }
+  const cards = [];
+  facts.forEach(([a,b], i) => { cards.push({id:i, type:'q', a, b, text:`${a} × ${b}`}); cards.push({id:i, type:'a', a, b, text:String(a*b)}); });
+  shuffle(cards);
+  MM = {level, cfg, cards, open:[], matched:0, moves:0, combo:0, start:Date.now(), lock:false, peeks:1, timer:null};
+  const rows = Math.ceil(cards.length / cfg.cols);
+  app.innerHTML = `<div class="mmtop"><button class="icon" onclick="renderMemoryLevels()">⬅️</button>
+      <b style="font-size:22px">${cfg.name}</b><span class="sp"></span>
+      <span class="chip" style="background:#fff">🔄 <span id="mmMoves">0</span> turns</span>
+      <span class="chip" style="background:#fff">⏱️ <span id="mmTime">0:00</span></span>
+      <button class="bigbtn b-purple" style="font-size:17px;padding:8px 14px" id="peekBtn" onclick="peek()">👀 Peek (1)</button></div>
+    <div class="prompt" id="mmPrompt">Tap a card to start! 👆</div>
+    <div class="board" id="board" style="grid-template-columns:repeat(${cfg.cols},1fr);width:min(100%, calc((100dvh - 200px) * ${cfg.cols} / ${rows} * 1.3))">
+      ${cards.map((c,i) => `<button class="mcard" id="c${i}" onclick="flip(${i})"><div class="inner"><div class="face back">⭐</div><div class="face front ${c.type}">${c.text}</div></div></button>`).join('')}
+    </div>`;
+  MM.timer = setInterval(() => { if (!MM) return; const s = Math.floor((Date.now() - MM.start) / 1000); const el = document.getElementById('mmTime'); if (el) el.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }, 1000);
+}
+function setPrompt(html){ const p = document.getElementById('mmPrompt'); if (p) p.innerHTML = html; }
+function flip(i){
+  if (!MM || MM.lock) return;
+  const c = MM.cards[i], el = document.getElementById('c' + i);
+  if (c.done || MM.open.includes(i)) return;
+  sfx('flip'); el.classList.add('up'); MM.open.push(i);
+  if (MM.open.length === 1){
+    setPrompt(c.type === 'q' ? `Where is the answer to <b style="color:#6d28d9">${c.text}</b>? 🤔` : `Which question makes <b style="color:#c2410c">${c.text}</b>? 🤔`);
+    if (c.type === 'q') speak(`${say(c.a)} times ${say(c.b)}`);
+    return;
+  }
+  MM.moves++; document.getElementById('mmMoves').textContent = MM.moves;
+  const [i1, i2] = MM.open, c1 = MM.cards[i1], c2 = MM.cards[i2];
+  if (c1.id === c2.id && c1.type !== c2.type){
+    c1.done = c2.done = true; MM.open = []; MM.matched++; MM.combo++;
+    A.matches++; recordFact(c1.a, c1.b, true);
+    setTimeout(() => { [i1,i2].forEach(k => { const e = document.getElementById('c' + k); e.classList.remove('up'); e.classList.add('done'); }); }, 250);
+    sfx('match'); speak(`${say(c1.a)} times ${say(c1.b)} is ${c1.a*c1.b}`);
+    setPrompt(`✅ ${c1.a} × ${c1.b} = ${c1.a*c1.b}! ${MM.combo >= 2 ? `🔥 ${MM.combo} matches in a row!` : 'Great job!'}`);
+    if (MM.matched === MM.cfg.pairs) setTimeout(memoryWin, 900);
+  } else {
+    MM.combo = 0; MM.lock = true;
+    const qa = [c1,c2].find(c => c.type === 'q');
+    setPrompt(qa && c1.type !== c2.type ? `Not a match — ${qa.text} is not ${(c1.type === 'a' ? c1 : c2).text}. Remember where they are! 🧠` : 'Not a match — remember where they are! 🧠');
+    setTimeout(() => {
+      [i1,i2].forEach(k => { const e = document.getElementById('c' + k); if (e){ e.classList.add('nope'); } });
+      sfx('wrong');
+    }, 450);
+    setTimeout(() => {
+      if (!MM) return;
+      [i1,i2].forEach(k => { const e = document.getElementById('c' + k); if (e) e.classList.remove('up','nope'); });
+      MM.open = []; MM.lock = false;
+    }, 1300);
+  }
+}
+function peek(){
+  if (!MM || MM.lock || MM.peeks <= 0) return;
+  MM.peeks--; MM.lock = true; sfx('level');
+  const btn = document.getElementById('peekBtn'); btn.textContent = '👀 Peek (0)'; btn.disabled = true; btn.className = 'bigbtn b-grey'; btn.style.cssText = 'font-size:17px;padding:8px 14px';
+  MM.cards.forEach((c,i) => { if (!c.done) document.getElementById('c' + i).classList.add('up'); });
+  setPrompt('👀 Quick! Remember where they are…');
+  setTimeout(() => {
+    if (!MM) return;
+    MM.cards.forEach((c,i) => { if (!c.done && !MM.open.includes(i)) document.getElementById('c' + i).classList.remove('up'); });
+    MM.lock = false; setPrompt('Go! 🚀');
+  }, 2200);
+}
+function memoryWin(){
+  if (!MM) return;
+  clearInterval(MM.timer);
+  const {cfg, level, moves} = MM, secs = Math.floor((Date.now() - MM.start) / 1000);
+  const stars = moves <= Math.ceil(cfg.pairs * 1.6) ? 3 : moves <= Math.ceil(cfg.pairs * 2.3) ? 2 : 1;
+  const coins = cfg.pairs * 2 + stars * 5;
+  A.coins += coins;
+  const prev = A.mem[level];
+  const better = !prev || stars > prev.stars || (stars === prev.stars && moves < prev.moves);
+  if (better) A.mem[level] = {stars, moves};
+  checkBadges(); save();
+  sfx('win'); confetti();
+  modal(`<div class="big">🧠</div><h1>All matched!</h1>
+    <div class="starrow">${'<span>⭐</span>'.repeat(stars)}${'<span style="opacity:.25">⭐</span>'.repeat(3 - stars)}</div>
+    <p>${moves} turns · ${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</p>
+    <p>You earned <b>${coins} 🪙</b></p>
+    ${better && prev ? '<p>🎉 New best!</p>' : ''}
+    ${stars < 3 ? `<p style="font-size:16px">Finish in ${Math.ceil(cfg.pairs * 1.6)} turns or fewer for 3 stars!</p>` : ''}
+    <div class="btnrow"><button class="bigbtn b-pink" onclick="startMemory('${level}')">🔁 Play again</button>
+    ${level !== 'hard' ? `<button class="bigbtn b-orange" onclick="startMemory('${level === 'easy' ? 'medium' : 'hard'}')">⬆️ Try ${level === 'easy' ? 'Medium' : 'Hard'}</button>` : ''}
+    <button class="bigbtn b-grey" onclick="renderHome()">🏠 Home</button></div>`);
+  MM.lock = true;
+}
+
+/* ---------------- keyboard (for laptop play) ---------------- */
+document.addEventListener('keydown', e => {
+  if (screen === 'meteor' && M){
+    if (/^[0-9]$/.test(e.key)) mKey(e.key);
+    else if (e.key === 'Backspace') mKey('del');
+    else if (e.key === 'Enter' || e.key === ' ') mKey('fire');
+    else if (e.key === 'Escape'){ M.paused ? resumeMeteor() : pauseMeteor(); }
+  }
+});
+
+renderHome();
+</script>
+</body>
+</html>

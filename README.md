@@ -1,7 +1,12 @@
-# Aahana's Times Table Adventure 🌈
+# Aahana's Times Table Games 🌈
 
-A fun adventure-map game for learning multiplication tables 1–20.
+Fun games for learning multiplication tables 1–20. Works great on iPad.
 
-▶️ **Play:** https://priyadarshan24.github.io/aahana-games/
+| Game | Play |
+|---|---|
+| 🗺️ **Times Table Adventure** — learn each table island by island | https://priyadarshan24.github.io/aahana-games/ |
+| 🎮 **Tables Arcade** — recall practice: ☄️ Meteor Blaster & 🃏 Memory Match | https://priyadarshan24.github.io/aahana-games/arcade/ |
 
-Or download `index.html` and double-click it to play offline. Progress is saved in your browser.
+Tip for iPad: open a link in Safari → Share → **Add to Home Screen** to get an app icon.
+
+Progress is saved in the browser. The Arcade uses the Adventure's record of tricky facts to ask those more often.
